@@ -1,1 +1,38 @@
-# readwise-boards
+# Readwise Boards
+
+A Kanban board of your Readwise Reader library, grouped into topics. Add a topic and it pulls in matching documents you already saved.
+
+It is a static web app. Your token, documents and topics stay in your browser; there is no server of ours.
+
+## Run
+
+Needs Node 22 or later.
+
+```sh
+npm install
+npm run dev      # http://localhost:5173
+```
+
+Add `?demo` to the address to try it with made-up articles and no token.
+
+To self-host, run `npm run build` and serve the `dist` folder. Use HTTPS or `localhost`, so the browser can cache the matching model.
+
+## What leaves your browser
+
+| To | What | When |
+|---|---|---|
+| Readwise | Your token; archive actions | Sync, archive |
+| Hugging Face | A download request for the matching model (about 25 MB). No article text. | First use |
+| Anthropic | Titles and summaries, with your API key | Only if you add a key and press a Claude button |
+
+Keys are kept in `localStorage`. Anyone who can run scripts on the page's origin can read them, so host it on an origin of its own.
+
+## Develop
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+Design notes: [docs/architecture.md](docs/architecture.md).

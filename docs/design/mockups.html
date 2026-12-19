@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readwise Boards design options</title>
+<style>
+  :root { --bg:#fbf7f5; --card:#fff; --col:#f6efec; --line:#eadfda; --ink:#231c1a; --mute:#7d6f69; --accent:#9d3d4a; --soft:#f3dde0; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  [hidden] { display:none !important; }
+  body { font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  h1,h2 { font-family:Georgia, serif; }
+  button, input, textarea { font:inherit; color:inherit; }
+  button { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:5px 13px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  input[type=text], input[type=password] { border:1px solid var(--line); border-radius:10px; padding:8px 12px; width:100%; background:var(--card); }
+  nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 16px; background:var(--ink); color:#fff; }
+  nav button { background:transparent; color:#fff; border-color:#5b4d48; }
+  nav button[aria-current=true] { background:#fff; color:var(--ink); }
+  .pitch { padding:10px 20px; background:var(--soft); }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:14px 20px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .chip { display:inline-block; background:var(--soft); color:var(--accent); border-radius:6px; padding:1px 8px; font-size:11px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .card h3 { font-size:14px; margin:4px 0; }
+  .stack { display:grid; gap:10px; align-content:start; }
+  .cols { display:flex; gap:14px; overflow-x:auto; padding:0 20px 20px; align-items:flex-start; }
+  .col { flex:0 0 290px; background:var(--col); border:1px solid var(--line); border-radius:16px; padding:10px; }
+  .col h2 { font-size:16px; padding:2px 4px; display:flex; justify-content:space-between; }
+  .new { border:2px solid var(--accent); }
+  .panel { max-width:620px; margin:24px auto; display:grid; gap:14px; padding:22px; }
+  .row { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row > span:nth-child(2) { flex:1; }
+  .desk { display:grid; grid-template-columns:220px minmax(240px,360px) 1fr; border-top:1px solid var(--line); min-height:70vh; }
+  .desk > div { padding:14px; border-right:1px solid var(--line); }
+  .rail button { display:flex; justify-content:space-between; width:100%; border:0; background:transparent; border-radius:8px; }
+  .rail button[aria-current=true] { background:var(--soft); }
+  .pick { cursor:pointer; }
+  .pick.sel { border-color:var(--accent); }
+  .reader { max-width:640px; }
+  .reader h2 { font-size:26px; margin:8px 0 14px; }
+  .home { max-width:900px; margin:0 auto; padding:30px 20px; display:grid; gap:20px; }
+  .ask { display:flex; gap:8px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .tile { cursor:pointer; text-align:left; border-radius:14px; padding:16px; display:grid; gap:8px; }
+  progress { width:100%; accent-color:var(--accent); }
+  @media (max-width:800px) { .desk { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<nav aria-label="Design options">
+  <span>Sample data.</span>
+  <button data-view="a">A. Topic board</button>
+  <button data-view="b">B. Reading desk</button>
+  <button data-view="c">C. Learning tracks</button>
+  <button data-view="connect">Connect (all options)</button>
+</nav>
+<p class="pitch" id="pitch"></p>
+<main id="app"></main>
+
+<script>
+const seed = [
+  ["AI agents","Sample Blog","Planning work for coding agents","How to split a task so an agent can finish it.",7,0],
+  ["AI agents","Sample Newsletter","What an agent should remember","Short notes beat long transcripts.",4,2],
+  ["Software","Sample Blog","End-to-end tests that stay green","Cutting flaky browser tests in a small team.",9,2],
+  ["Software","Sample Forum","Let the agent run your test suite","A loop for test, fix and re-run.",3,1],
+  ["Software","Sample Weekly","Designing for offline first","Sync rules that survive bad networks.",12,0],
+  ["Devices","Sample News","Glasses as the next screen","Where wearable displays still fall short.",6,0],
+  ["Business","Sample Weekly","Pricing by the finished task","Why cost per token misleads buyers.",8,1],
+  ["Unfiled","Sample Forum","A small holiday project","Built over a weekend, shared for fun.",1,0]
+];
+const make = () => ({ topics:["AI agents","Software","Devices","Business","Unfiled"],
+  docs: seed.map(([topic,source,title,summary,mins,status], id) => ({id,topic,source,title,summary,mins,status,was:""})) });
+const state = { a:make(), b:make(), c:make() };
+const MATCHES = [3,2,0], STATUS = ["To read","Reading","Done"];
+const pitch = {
+  a:"<b>A. Topic board.</b> Every topic side by side. Best for scanning what is new; weakest once you pass about eight topics.",
+  b:"<b>B. Reading desk.</b> Topics on the left, list in the middle, article on the right. Best for reading and many topics; least board-like.",
+  c:"<b>C. Learning tracks.</b> Say what you want to learn, then move articles from To read to Done. Best for studying a subject; weakest for browsing everything.",
+  connect:"<b>Connect.</b> The first-run screen is the same for all three."
+};
+let view = "a", sel = { topic:"AI agents", doc:0 }, track = null, creating = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const inTopic = (s,t) => s.docs.filter(d => d.topic === t);
+const meta = d => `<div class="mute">${d.source} · ${d.mins} min</div>`;
+const chip = d => d.was ? `<span class="chip">${esc(d.was)}</span>` : "";
+const card = (d, extra="", attrs="") => `<article class="card" ${attrs}>${meta(d)}<h3>${d.title}</h3><div class="mute">${d.summary}</div>${chip(d)}${extra}</article>`;
+const move = (d, t) => { d.was = d.topic; d.topic = t; };
+
+function addTopic(s, name) {
+  name = name.trim();
+  if (!name || s.topics.includes(name)) return null;
+  s.topics.splice(s.topics.length - 1, 0, name);
+  return name;
+}
+
+const views = {
+  a() {
+    const s = state.a;
+    if (creating !== null) return `<div class="card panel"><h1>New topic</h1>
+      <input type="text" id="name" value="${esc(creating)}" aria-label="Topic name">
+      <div><b>Matches in your library</b>${MATCHES.map(i => `<label class="row"><input type="checkbox" value="${i}" checked><span>${s.docs[i].title}<br><span class="mute">now in ${esc(s.docs[i].topic)}</span></span></label>`).join("")}</div>
+      <div><button class="primary" data-act="a-create">Create column</button> <button data-act="a-cancel">Cancel</button></div></div>`;
+    return `<header><h1>Readwise Boards</h1><button class="primary" data-act="a-new">+ New topic</button></header>
+      <div class="cols">${s.topics.map(t => `<div class="col stack" data-drop="${esc(t)}"><h2>${esc(t)}<span class="mute">${inTopic(s,t).length}</span></h2>
+        ${inTopic(s,t).map(d => card(d, "", `draggable="true" data-id="${d.id}"`)).join("")}</div>`).join("")}</div>`;
+  },
+  b() {
+    const s = state.b, list = inTopic(s, sel.topic);
+    const suggested = sel.suggest ? MATCHES.map(i => s.docs[i]).filter(d => d.topic !== sel.topic && !sel.skip.includes(d.id)) : [];
+    const open = s.docs[sel.doc];
+    const pick = (d, extra) => card(d, extra, `data-act="b-open" data-id="${d.id}" tabindex="0"`).replace('class="card"', `class="card pick ${d.id === sel.doc ? "sel" : ""}"`);
+    return `<header><h1>Readwise Boards</h1></header><div class="desk">
+      <div class="rail stack">${s.topics.map(t => `<button data-act="b-topic" data-t="${esc(t)}" aria-current="${t === sel.topic}">${esc(t)}<span class="mute">${inTopic(s,t).length}</span></button>`).join("")}
+        <form data-form="b"><input type="text" name="t" placeholder="+ Add a topic, press Enter" aria-label="Add a topic"></form></div>
+      <div class="stack">${list.map(d => pick(d, "")).join("") || '<div class="mute">Nothing filed here yet.</div>'}
+        ${suggested.length ? `<b>Suggested from your library</b>` + suggested.map(d => pick(d, `<div><button class="primary" data-act="b-keep" data-id="${d.id}">Keep</button> <button data-act="b-skip" data-id="${d.id}">Skip</button></div>`)).join("") : ""}</div>
+      <div><div class="reader">${meta(open)}<h2>${open.title}</h2><p>${open.summary}</p><p class="mute" style="margin:14px 0">The article text shows here.</p><button>Open in Reader</button> <button>Archive</button></div></div></div>`;
+  },
+  c() {
+    const s = state.c;
+    if (track) return `<header><div><button data-act="c-home">← All tracks</button><h1>${esc(track)}</h1></div><div class="mute">Drag cards as you read. Order: shortest first.</div></header>
+      <div class="cols">${STATUS.map((name,i) => { const l = inTopic(s,track).filter(d => d.status === i).sort((x,y) => x.mins - y.mins);
+        return `<div class="col stack" data-status="${i}"><h2>${name}<span class="mute">${l.length}</span></h2>${l.map(d => card(d, "", `draggable="true" data-id="${d.id}"`)).join("")}</div>`; }).join("")}</div>`;
+    return `<div class="home"><h1>What do you want to learn?</h1>
+      <form class="ask" data-form="c"><input type="text" name="t" placeholder="For example: testing with coding agents" aria-label="What do you want to learn?"><button class="primary">Build track</button></form>
+      <div class="tiles">${s.topics.filter(t => t !== "Unfiled").map(t => { const l = inTopic(s,t), done = l.filter(d => d.status === 2).length;
+        const next = l.filter(d => d.status < 2).sort((x,y) => x.mins - y.mins)[0];
+        return `<button class="card tile" data-act="c-open" data-t="${esc(t)}"><h2>${esc(t)}</h2><progress max="${l.length || 1}" value="${done}"></progress>
+          <span class="mute">${done} of ${l.length} read</span><span>${next ? "Next: " + next.title : "All caught up"}</span></button>`; }).join("")}</div>
+      <div class="mute">${inTopic(s,"Unfiled").length} articles are not in any track.</div></div>`;
+  },
+  connect() {
+    return `<div class="card panel"><h1>Connect Readwise</h1><div class="mute">Your token and articles stay in this browser.</div>
+      <input type="password" placeholder="Access token from readwise.io/access_token" aria-label="Access token">
+      <div><label><input type="checkbox" checked> Inbox</label> <label><input type="checkbox" checked> Later</label> <label><input type="checkbox" checked> Archive</label> <label><input type="checkbox"> Feed</label></div>
+      <input type="password" placeholder="LLM API key (optional)" aria-label="LLM API key">
+      <div class="mute">With a key, titles and summaries go to that provider.</div>
+      <div><button class="primary">Sync library</button></div></div>`;
+  }
+};
+function render() {
+  $("#app").innerHTML = views[view]();
+  $("#pitch").innerHTML = pitch[view];
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.view === view));
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-view],[data-act]");
+  if (!el) return;
+  const { view:v, act, id, t } = el.dataset;
+  if (v) view = v;
+  if (act === "a-new") creating = "Testing with agents";
+  if (act === "a-cancel") creating = null;
+  if (act === "a-create") {
+    const picked = [...document.querySelectorAll("#app input:checked")].map(c => state.a.docs[c.value]);
+    const name = addTopic(state.a, $("#name").value);
+    if (!name) return $("#name").focus();
+    picked.forEach(d => move(d, name)); creating = null;
+  }
+  if (act === "b-topic") sel = { topic:t, doc:inTopic(state.b,t)[0]?.id ?? sel.doc };
+  if (act === "b-open") sel.doc = +id;
+  if (act === "b-keep") move(state.b.docs[id], sel.topic);
+  if (act === "b-skip") sel.skip.push(+id);
+  if (act === "c-open") track = t;
+  if (act === "c-home") track = null;
+  render();
+  if (act === "a-create") $(".col:nth-last-child(2)").scrollIntoView({ inline:"center", block:"nearest" });
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const which = e.target.dataset.form, name = addTopic(state[which], e.target.elements.t.value);
+  if (!name) return;
+  if (which === "b") sel = { topic:name, doc:MATCHES[0], suggest:true, skip:[] };
+  else { MATCHES.forEach(i => move(state.c.docs[i], name)); track = name; }
+  render();
+});
+document.addEventListener("dragstart", e => e.dataTransfer.setData("text", e.target.dataset.id));
+document.addEventListener("dragover", e => { if (e.target.closest("[data-drop],[data-status]")) e.preventDefault(); });
+document.addEventListener("drop", e => {
+  const col = e.target.closest("[data-drop],[data-status]");
+  if (!col) return;
+  e.preventDefault();
+  const d = state[view].docs[e.dataTransfer.getData("text")];
+  if (!d) return;
+  if (col.dataset.status) d.status = +col.dataset.status;
+  else { d.topic = col.dataset.drop; d.was = ""; }
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Board } from './Board'
+import { Connect } from './Connect'
+import { openDb } from './db'
+import { demoReader } from './demo'
+import { embed } from './embed'
+import { topicText } from './match'
+import { NewTopic } from './NewTopic'
+import { readwise, type Reader } from './readwise'
+import { clearSettings, DB_NAME, DEMO, loadSettings, saveSettings, type Settings } from './settings'
+import { Suggest } from './Suggest'
+import { sync } from './sync'
+import type { Choice, Doc, Topic } from './types'
+
+const db = openDb(DB_NAME)
+const demo = DEMO ? demoReader() : null
+const readerFor = (token: string): Reader => demo ?? readwise(token)
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+
+export type Screen = 'connect' | 'suggest' | 'board' | 'topic'
+
+export default function App() {
+  const [settings, setSettings] = useState(loadSettings)
+  const [screen, setScreen] = useState<Screen>(settings ? 'board' : 'connect')
+  const [docs, setDocs] = useState<Doc[]>([])
+  const [topics, setTopics] = useState<Topic[]>([])
+  const [choices, setChoices] = useState(new Map<string, Choice>())
+  const [vectors, setVectors] = useState(new Map<string, number[]>())
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+
+  const reload = useCallback(async () => {
+    const [d, t, c] = await Promise.all([db.docs.toArray(), db.topics.orderBy(':id').toArray(), db.choices.toArray()])
+    setDocs(d.sort((a, b) => b.saved_at.localeCompare(a.saved_at)))
+    setTopics(t.sort((a, b) => a.order - b.order))
+    setChoices(new Map(c.map((x) => [x.docId, x])))
+  }, [])
+
+  useEffect(() => void reload(), [reload])
+
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
+
+  useEffect(() => {
+    if (!topics.length) return
+    let stale = false
+    embed(topics.map(topicText))
+      .then((v) => !stale && setVectors(new Map(topics.map((t, i) => [t.id, v[i]]))))
+      .catch(fail)
+    return () => void (stale = true)
+  }, [topics])
+
+  async function runSync(s: Settings, full: boolean) {
+    setError('')
+    setBusy('Starting…')
+    try {
+      await sync(db, readerFor(s.token), embed, s.locations, full, setBusy)
+      return true
+    } catch (e) {
+      fail(e)
+      return false
+    } finally {
+      await reload()
+      setBusy('')
+    }
+  }
+
+  async function connect(s: Settings) {
+    setError('')
+    setBusy('Checking the token…')
+    try {
+      if (!(await readerFor(s.token).check())) throw new Error('Readwise rejected the token.')
+    } catch (e) {
+      setBusy('')
+      return fail(e)
+    }
+    saveSettings(s)
+    setSettings(s)
+    // Locations may have changed, which an incremental sync cannot see.
+    if (await runSync(s, true)) setScreen((await db.topics.count()) ? 'board' : 'suggest')
+  }
+
+  async function addTopics(list: { name: string; description: string }[]) {
+    const start = Date.now()
+    const added = list.map((t, i) => ({ ...t, id: newId(), order: start + i }))
+    await db.topics.bulkAdd(added)
+    await reload()
+    return added
+  }
+
+  async function choose(docId: string, change: (c: Choice) => Choice) {
+    await db.choices.put(change(choices.get(docId) ?? { docId, not: [] }))
+    await reload()
+  }
+
+  async function archive(doc: Doc) {
+    setError('')
+    const moved = { ...doc, location: 'archive' }
+    const put = (d: Doc) => setDocs((all) => all.map((x) => (x.id === d.id ? d : x)))
+    put(moved)
+    try {
+      await readerFor(settings!.token).archive(doc.id)
+      if (settings!.locations.includes('archive')) await db.docs.put(moved)
+      else await db.docs.delete(doc.id)
+      await reload()
+    } catch (e) {
+      put(doc)
+      fail(e)
+    }
+  }
+
+  async function removeTopic(topic: Topic) {
+    if (!confirm(`Remove the topic "${topic.name}"? Its documents stay in your library.`)) return
+    await db.topics.delete(topic.id)
+    await reload()
+  }
+
+  async function disconnect() {
+    if (!confirm('Delete the token, documents and topics stored in this browser? Readwise is not touched.')) return
+    await db.delete()
+    clearSettings()
+    location.reload()
+  }
+
+  // Columns are meaningless until every topic has a vector.
+  const ready = useMemo(() => topics.every((t) => vectors.has(t.id)), [topics, vectors])
+
+  return (
+    <>
+      {DEMO && <div className="banner">Demo with made-up articles. Nothing is sent to Readwise.</div>}
+      {error && (
+        <div className="banner error" role="alert">
+          {error} <button onClick={() => setError('')}>Dismiss</button>
+        </div>
+      )}
+      {busy && <div className="banner" role="status">{busy}</div>}
+
+      {screen === 'connect' && (
+        <Connect
+          settings={settings}
+          busy={!!busy}
+          onConnect={connect}
+          onBack={settings ? () => setScreen('board') : undefined}
+          onDisconnect={disconnect}
+        />
+      )}
+      {screen === 'suggest' && (
+        <Suggest
+          docs={docs}
+          llmKey={settings?.llmKey ?? ''}
+          onError={fail}
+          onDone={async (list) => {
+            await addTopics(list)
+            setScreen('board')
+          }}
+        />
+      )}
+      {screen === 'board' &&
+        (ready ? (
+          <Board
+            docs={docs}
+            topics={topics}
+            vectors={vectors}
+            choices={choices}
+            busy={!!busy}
+            onScreen={setScreen}
+            onSync={(full) => runSync(settings!, full)}
+            onArchive={archive}
+            onMove={(docId, topicId) => choose(docId, (c) => ({ ...c, pin: topicId, not: c.not.filter((n) => n !== topicId) }))}
+            onRemoveTopic={removeTopic}
+          />
+        ) : (
+          <p className="panel">Preparing topics. The first run downloads the matching model (about 25 MB).</p>
+        ))}
+      {screen === 'topic' && (
+        <NewTopic
+          docs={docs}
+          topics={topics}
+          vectors={vectors}
+          choices={choices}
+          llmKey={settings?.llmKey ?? ''}
+          onError={fail}
+          onCancel={() => setScreen('board')}
+          onCreate={async (topic, picked, rejected) => {
+            const [added] = await addTopics([topic])
+            await db.transaction('rw', db.choices, async () => {
+              for (const id of picked) {
+                await db.choices.put({ ...(choices.get(id) ?? { docId: id, not: [] }), pin: added.id })
+              }
+              for (const id of rejected) {
+                const c = choices.get(id) ?? { docId: id, not: [] }
+                await db.choices.put({ ...c, not: [...c.not, added.id] })
+              }
+            })
+            await reload()
+            setScreen('board')
+          }}
+        />
+      )}
+    </>
+  )
+}
