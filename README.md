@@ -35,8 +35,6 @@ npm run lint
 npm run build
 ```
 
-Design notes: [docs/architecture.md](docs/architecture.md).
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
