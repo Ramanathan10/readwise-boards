@@ -25,6 +25,4 @@ npm run build
 - Keep the app static: no server of ours, and nothing new leaves the browser without saying so in the README table.
 - Never put a token, API key or your own library data in code, tests, screenshots or issues.
 
-[docs/architecture.md](docs/architecture.md) describes the design.
-
 Contributions are licensed under the [MIT License](LICENSE).
