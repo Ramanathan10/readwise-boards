@@ -11,17 +11,17 @@ env.allowLocalModels = false
 let model: Promise<FeatureExtractionPipeline> | undefined
 
 /** The GPU is much faster. Its runtime is bigger and fails on older Safari, so only load it where there is a GPU. */
-async function load() {
+async function load(gpuOnPhone: boolean) {
   const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu
-  const device = !isPhone && (await gpu?.requestAdapter().catch(() => null)) ? 'webgpu' : 'wasm'
+  const device = (!isPhone || gpuOnPhone) && (await gpu?.requestAdapter().catch(() => null)) ? 'webgpu' : 'wasm'
   env.backends.onnx.wasm!.wasmPaths = device === 'webgpu' ? { mjs: gpuMjs, wasm: gpuWasm } : { mjs: cpuMjs, wasm: cpuWasm }
   return pipeline('feature-extraction', 'onnx-community/embeddinggemma-2-ONNX', { dtype: 'q4', device })
 }
 
-self.onmessage = async (e: MessageEvent<{ id: number; texts: string[] }>) => {
-  const { id, texts } = e.data
+self.onmessage = async (e: MessageEvent<{ id: number; texts: string[]; gpu: boolean }>) => {
+  const { id, texts, gpu } = e.data
   try {
-    model ??= load()
+    model ??= load(gpu)
     const output = await (await model)(texts, { pooling: 'mean', normalize: true })
     self.postMessage({ id, vectors: output.tolist() })
   } catch (error) {
