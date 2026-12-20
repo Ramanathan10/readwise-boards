@@ -6,7 +6,7 @@ It is a static web app. Your token, documents and topics stay in your browser; t
 
 ## Run
 
-Needs Node 22 or later.
+Needs Node 22.12 or later.
 
 ```sh
 npm install
@@ -36,3 +36,11 @@ npm run build
 ```
 
 Design notes: [docs/architecture.md](docs/architecture.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). The EmbeddingGemma 2 model is downloaded from Hugging Face under its own license (Apache 2.0). This project is not affiliated with Readwise or Anthropic.
