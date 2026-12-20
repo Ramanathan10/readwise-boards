@@ -1,4 +1,5 @@
 import type { DB } from './db'
+import { isPhone } from './device'
 import { docText } from './match'
 import type { Reader } from './readwise'
 import type { Doc, Embed, Location, ReaderDoc } from './types'
@@ -28,7 +29,7 @@ export async function sync(db: DB, reader: Reader, embed: Embed, locations: Loca
 
 export async function embedDocs(db: DB, embed: Embed, progress: (s: string) => void) {
   const stale = (await db.docs.toArray()).filter((d) => !d.vector || d.embedded !== docText(d))
-  const size = 8
+  const size = isPhone ? 2 : 8
   for (let i = 0; i < stale.length; i += size) {
     progress(`Reading ${Math.min(i + size, stale.length)} of ${stale.length} documents on this device…`)
     const batch = stale.slice(i, i + size)
