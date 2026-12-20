@@ -9,7 +9,7 @@ A Kanban board of Readwise Reader documents, grouped into topics. Adding a topic
 ## What the Reader API allows (checked 2026-12-19)
 
 - Each user supplies a token. There is no OAuth.
-- Listing: 100 documents per request, 20 requests per minute, `updatedAfter` for incremental sync.
+- Listing: 100 documents per request, 20 requests per minute, `updatedAfter` cannot report deletions, so each sync lists everything and reuses stored vectors.
 - Browsers may call it directly: a preflight from an unrelated origin was allowed.
 - Updates: location, seen and tags are writable. Writing `tags` replaces the whole set, so read, merge, then write.
 - Webhooks need a public endpoint, so local installs poll.
@@ -34,23 +34,22 @@ Stack for A: TypeScript, React, Vite, Dexie (IndexedDB). For B in Rust: axum and
 ## Topic matching
 
 1. Text per document: title, summary, site name and Readwise tags. Titles alone are often too vague, especially tweets.
-2. Embed each document once with a small model that runs in the browser. No key, no cost, nothing leaves the machine.
+2. Embed each document once with EmbeddingGemma 2 (Apache 2.0, about 200 MB), which runs in the browser. No key, no cost, nothing leaves the machine.
 3. A new topic (name plus one sentence) is embedded and compared against every stored vector. A Readwise tag with the same name counts as a match. Thresholds are in `src/match.ts`.
 4. Optional, with the user's LLM key: the model confirms the borderline matches and proposes topics from your recent documents. This sends titles and summaries to that provider.
 
-Each document has one primary topic (its column) and can show others as chips. A manual move always wins over the classifier.
+Each document has one primary topic (its column) and can show others as chips. A manual move always wins over the classifier, and teaches it: documents very like ones moved into a topic lean toward it, and ones like those moved out lean away. No model is trained.
 
 ## Data
 
 - `document`: Reader fields, text used for matching, vector. Article bodies are not downloaded.
 - `topic`: name, description, order
 - `choice`: the user's manual moves and rejections per document. Automatic placement is computed from the vectors, not stored.
-- `sync_state`: last `updatedAfter`
 
 ## Screens and flows
 
 1. **Connect.** Paste token, validate, choose locations to sync (Inbox, Later, Shortlist, Archive, Feed), then review suggested topics and accept, rename or drop them.
-2. **Board.** One column per topic plus Unfiled. Cards show source, title, summary, reading time. Actions: open in Reader, archive, move. Filter by location and date.
+2. **Board.** One column per topic plus Unfiled. Cards show source, title, summary, reading time. Actions: click the card to open it in Reader, archive, move, sort a column. Filter by location and date.
 3. **New topic.** Name it and describe it, preview ranked matches from your library, untick the wrong ones, create the column.
 
 ## Design options (A chosen)

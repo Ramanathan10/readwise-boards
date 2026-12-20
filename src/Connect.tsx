@@ -52,7 +52,7 @@ export function Connect({ settings, busy, onConnect, onBack, onDisconnect }: Pro
         </span>
       </label>
       <div className="tools">
-        <button className="primary" disabled={busy || !locations.length}>Sync library</button>
+        <button className="primary" disabled={busy || !locations.length}>{settings ? 'Save and sync' : 'Sync library'}</button>
         {onBack && <button type="button" onClick={onBack}>Back</button>}
         {settings && <button type="button" onClick={onDisconnect}>Delete local data</button>}
       </div>

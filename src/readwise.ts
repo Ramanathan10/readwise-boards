@@ -2,7 +2,7 @@ import type { Location, ReaderDoc } from './types'
 
 export interface Reader {
   check(): Promise<boolean>
-  list(query: { location?: Location; updatedAfter?: string }): Promise<ReaderDoc[]>
+  list(query: { location?: Location }): Promise<ReaderDoc[]>
   archive(id: string): Promise<void>
 }
 
@@ -36,13 +36,12 @@ export function readwise(
       ok(res)
       return true
     },
-    async list({ location, updatedAfter }) {
+    async list({ location }) {
       const all: ReaderDoc[] = []
       let cursor: string | null = null
       do {
         const q = new URLSearchParams()
         if (location) q.set('location', location)
-        if (updatedAfter) q.set('updatedAfter', updatedAfter)
         if (cursor) q.set('pageCursor', cursor)
         const page = await (ok(await call(`/v3/list/?${q}`))).json()
         all.push(...page.results)

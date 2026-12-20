@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { embed } from './embed'
 import { confirmMatches } from './llm'
-import { BORDERLINE, MATCH, place, score, topicText } from './match'
+import { BORDERLINE, MATCH, learn, place, score, topicLabel, topicText } from './match'
 import type { Choice, Doc, Topic } from './types'
 
 interface Props {
@@ -27,8 +27,9 @@ export function NewTopic({ docs, topics, vectors, choices, llmKey, onError, onCa
   const [picked, setPicked] = useState(new Set<string>())
   const [working, setWorking] = useState('')
   const taken = topics.some((t) => t.name.toLowerCase() === name.trim().toLowerCase())
+  const learned = learn(docs, choices)
   const columnName = (d: Doc) => {
-    const id = place(d, topics, vectors, choices.get(d.id)).primary
+    const id = place(d, topics, vectors, choices.get(d.id), learned).primary
     return topics.find((t) => t.id === id)?.name ?? 'Unfiled'
   }
 
@@ -55,7 +56,7 @@ export function NewTopic({ docs, topics, vectors, choices, llmKey, onError, onCa
     setWorking('Asking Claude…')
     try {
       const sent = matches!.slice(0, 100).map((m) => m.doc)
-      const yes = await confirmMatches(llmKey, topicText({ name, description }), sent)
+      const yes = await confirmMatches(llmKey, topicLabel({ name, description }), sent)
       // Keep the ticks on anything Claude was not shown.
       const unseen = [...picked].filter((id) => !sent.some((d) => d.id === id))
       setPicked(new Set([...yes, ...unseen]))

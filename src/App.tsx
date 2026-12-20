@@ -9,12 +9,13 @@ import { NewTopic } from './NewTopic'
 import { readwise, type Reader } from './readwise'
 import { clearSettings, DB_NAME, DEMO, loadSettings, saveSettings, type Settings } from './settings'
 import { Suggest } from './Suggest'
-import { sync } from './sync'
+import { topicVectors, embedDocs, sync } from './sync'
 import type { Choice, Doc, Topic } from './types'
 
 const db = openDb(DB_NAME)
 const demo = DEMO ? demoReader() : null
 const readerFor = (token: string): Reader => demo ?? readwise(token)
+let upgrade: Promise<void> | undefined
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
 export type Screen = 'connect' | 'suggest' | 'board' | 'topic'
@@ -28,32 +29,46 @@ export default function App() {
   const [vectors, setVectors] = useState(new Map<string, number[]>())
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [loaded, setLoaded] = useState(false)
 
   const reload = useCallback(async () => {
     const [d, t, c] = await Promise.all([db.docs.toArray(), db.topics.orderBy(':id').toArray(), db.choices.toArray()])
     setDocs(d.sort((a, b) => b.saved_at.localeCompare(a.saved_at)))
     setTopics(t.sort((a, b) => a.order - b.order))
     setChoices(new Map(c.map((x) => [x.docId, x])))
+    setLoaded(true)
   }, [])
 
-  useEffect(() => void reload(), [reload])
+  // Stored vectors go stale when the matching model changes. Redo them on this device without asking Readwise.
+  useEffect(() => {
+    // Ask the browser not to evict the library when disk space runs low.
+    void navigator.storage?.persist?.()
+    upgrade ??= embedDocs(db, embed, setBusy)
+    upgrade
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => {
+        setBusy('')
+        void reload()
+      })
+    void reload()
+  }, [reload])
 
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
 
   useEffect(() => {
     if (!topics.length) return
     let stale = false
-    embed(topics.map(topicText))
+    topicVectors(db, embed, topics.map(topicText))
       .then((v) => !stale && setVectors(new Map(topics.map((t, i) => [t.id, v[i]]))))
       .catch(fail)
     return () => void (stale = true)
   }, [topics])
 
-  async function runSync(s: Settings, full: boolean) {
+  async function runSync(s: Settings) {
     setError('')
     setBusy('Starting…')
     try {
-      await sync(db, readerFor(s.token), embed, s.locations, full, setBusy)
+      await sync(db, readerFor(s.token), embed, s.locations, setBusy)
       return true
     } catch (e) {
       fail(e)
@@ -75,8 +90,7 @@ export default function App() {
     }
     saveSettings(s)
     setSettings(s)
-    // Locations may have changed, which an incremental sync cannot see.
-    if (await runSync(s, true)) setScreen((await db.topics.count()) ? 'board' : 'suggest')
+    if (await runSync(s)) setScreen((await db.topics.count()) ? 'board' : 'suggest')
   }
 
   async function addTopics(list: { name: string; description: string }[]) {
@@ -122,7 +136,7 @@ export default function App() {
   }
 
   // Columns are meaningless until every topic has a vector.
-  const ready = useMemo(() => topics.every((t) => vectors.has(t.id)), [topics, vectors])
+  const ready = useMemo(() => loaded && topics.every((t) => vectors.has(t.id)), [loaded, topics, vectors])
 
   return (
     <>
@@ -163,13 +177,21 @@ export default function App() {
             choices={choices}
             busy={!!busy}
             onScreen={setScreen}
-            onSync={(full) => runSync(settings!, full)}
+            onSync={() => runSync(settings!)}
             onArchive={archive}
-            onMove={(docId, topicId) => choose(docId, (c) => ({ ...c, pin: topicId, not: c.not.filter((n) => n !== topicId) }))}
+            onMove={(docId, from, to) =>
+              choose(docId, (c) => {
+                // Taking a card out of a topic teaches that topic what does not belong.
+                const not = new Set(c.not)
+                if (from && from !== to) not.add(from)
+                not.delete(to)
+                return { ...c, pin: to, not: [...not] }
+              })
+            }
             onRemoveTopic={removeTopic}
           />
         ) : (
-          <p className="panel">Preparing topics. The first run downloads the matching model (about 25 MB).</p>
+          <p className="panel">Opening your saved board. A new topic may first need the matching model (about 200 MB, downloaded once).</p>
         ))}
       {screen === 'topic' && (
         <NewTopic

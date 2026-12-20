@@ -13,6 +13,8 @@ export interface ReaderDoc {
   location: string
   tags: Record<string, { name: string }> | null
   reading_time: string | null
+  word_count?: number | null
+  published_date?: string | number | null
   parent_id: string | null
   saved_at: string
   updated_at: string
@@ -31,7 +33,7 @@ export interface Topic {
   order: number
 }
 
-/** The user's manual decisions about one document. Kept apart so a full resync cannot lose them. */
+/** The user's manual decisions about one document. Kept apart so a sync cannot lose them. */
 export interface Choice {
   docId: string
   /** Column the user put it in. '' means Unfiled. undefined leaves it to the matcher. */

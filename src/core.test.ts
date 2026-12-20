@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MATCH, place, suggestFromTags } from './match'
+import { learn, MATCH, place, suggestFromTags } from './match'
 import { readwise } from './readwise'
 import type { Doc, Topic } from './types'
 
@@ -8,7 +8,7 @@ const doc = (over: Partial<Doc> = {}): Doc => ({
   reading_time: null, parent_id: null, saved_at: '', updated_at: '', vector: [1, 0], ...over,
 })
 const topic = (id: string, name = id): Topic => ({ id, name, description: '', order: 0 })
-const vectors = new Map([['near', [1, 0]], ['mid', [0.6, 0.8]], ['far', [0, 1]]])
+const vectors = new Map([['near', [1, 0]], ['mid', [0.8, 0.6]], ['far', [0, 1]]])
 const topics = [topic('far'), topic('mid'), topic('near')]
 
 describe('place', () => {
@@ -24,6 +24,18 @@ describe('place', () => {
   })
   it('ignores rejected topics and pins to deleted ones', () => {
     expect(place(doc(), topics, vectors, { docId: 'd', pin: 'gone', not: ['near'] }).primary).toBe('mid')
+  })
+  it('learns from moves: similar documents follow in, or stay out', () => {
+    const low = doc({ id: 'new', vector: [MATCH - 0.05, Math.sqrt(1 - (MATCH - 0.05) ** 2)] })
+    const near = [topic('near')]
+    const example = doc({ id: 'moved', vector: low.vector })
+    const into = learn([example], new Map([['moved', { docId: 'moved', pin: 'near', not: [] }]]))
+    expect(place(low, near, vectors).primary).toBe('')
+    expect(place(low, near, vectors, undefined, into).primary).toBe('near')
+    const mid = doc({ vector: [0.8, 0.6] })
+    const out = learn([doc({ id: 'moved', vector: [0.8, 0.6] })], new Map([['moved', { docId: 'moved', pin: '', not: ['near'] }]]))
+    expect(place(mid, near, vectors).primary).toBe('near')
+    expect(place(mid, near, vectors, undefined, out).primary).toBe('')
   })
   it('puts a matching Readwise tag above similarity', () => {
     const tagged = doc({ tags: { far: { name: 'Far' } } })

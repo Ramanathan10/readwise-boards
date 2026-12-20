@@ -33,8 +33,7 @@ export function demoReader(): Reader {
   }))
   return {
     check: async () => true,
-    list: async ({ location, updatedAfter }) =>
-      docs.filter((d) => (!location || d.location === location) && (!updatedAfter || d.updated_at > updatedAfter)),
+    list: async ({ location }) => docs.filter((d) => !location || d.location === location),
     archive: async (id) => {
       const d = docs.find((x) => x.id === id)
       if (d) Object.assign(d, { location: 'archive', updated_at: new Date().toISOString() })
