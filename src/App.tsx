@@ -5,7 +5,7 @@ import { Connect } from './Connect'
 import { openDb } from './db'
 import { demoReader } from './demo'
 import { embed } from './embed'
-import { topicText } from './match'
+import { suggestFromTags, topicText } from './match'
 import { NewTopic } from './NewTopic'
 import { readwise, type Reader } from './readwise'
 import { clearSettings, DB_NAME, DEMO, loadSettings, saveSettings, type Settings } from './settings'
@@ -19,10 +19,24 @@ const readerFor = (token: string): Reader => demo ?? readwise(token)
 let upgrade: Promise<void> | undefined
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
+/** The demo has no token to ask for, so a first visit starts on a filled board. */
+const firstDemoVisit: Settings | null =
+  DEMO && !loadSettings() ? { token: '', llmKey: '', locations: ['new', 'later', 'shortlist', 'archive'] } : null
+
+async function seedDemo(settings: Settings) {
+  const docs = await demo!.list({})
+  await db.docs.bulkPut(docs)
+  // Tags file these at once. The model sorts the rest when it has loaded.
+  if (!(await db.topics.count())) {
+    await db.topics.bulkAdd(suggestFromTags(docs).map((s, i) => ({ id: newId(), name: s.name, description: '', order: i })))
+  }
+  saveSettings(settings)
+}
+
 export type Screen = 'connect' | 'suggest' | 'board' | 'topic'
 
 export default function App() {
-  const [settings, setSettings] = useState(loadSettings)
+  const [settings, setSettings] = useState(() => firstDemoVisit ?? loadSettings())
   const [screen, setScreen] = useState<Screen>(settings ? 'board' : 'connect')
   const [docs, setDocs] = useState<Doc[]>([])
   const [topics, setTopics] = useState<Topic[]>([])
@@ -44,14 +58,18 @@ export default function App() {
   useEffect(() => {
     // Ask the browser not to evict the library when disk space runs low.
     void navigator.storage?.persist?.()
-    upgrade ??= embedDocs(db, embed, setBusy)
+    upgrade ??= (async () => {
+      if (firstDemoVisit) await seedDemo(firstDemoVisit)
+      await reload()
+      await embedDocs(db, embed, setBusy)
+    })()
     upgrade
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => {
         setBusy('')
         void reload()
       })
-    void reload()
+    if (!firstDemoVisit) void reload()
   }, [reload])
 
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
@@ -136,8 +154,8 @@ export default function App() {
     location.reload()
   }
 
-  // Columns are meaningless until every topic has a vector.
-  const ready = useMemo(() => loaded && topics.every((t) => vectors.has(t.id)), [loaded, topics, vectors])
+  // Columns are meaningless until every topic has a vector. The demo's are filed by tag, so it need not wait.
+  const ready = useMemo(() => loaded && (DEMO || topics.every((t) => vectors.has(t.id))), [loaded, topics, vectors])
 
   return (
     <>
