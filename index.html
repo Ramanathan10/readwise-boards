@@ -7,6 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Set the saved theme before the first paint, so a dark theme never flashes white.
+      try {
+        document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('readwise-boards-look')).theme
+      } catch {}
+    </script>
     <title>Readwise Boards</title>
   </head>
   <body>

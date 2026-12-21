@@ -28,6 +28,8 @@ export function demoReader(): Reader {
     tags: Object.fromEntries(tags.map((t) => [t.toLowerCase(), { name: t }])),
     reading_time: `${3 + (i % 7)} mins`,
     parent_id: null,
+    word_count: (3 + (i % 7)) * 240,
+    published_date: new Date(Date.now() - (i + 8) * 86_400_000).toISOString().slice(0, 10),
     saved_at: new Date(Date.now() - i * 86_400_000).toISOString(),
     updated_at: new Date(Date.now() - i * 86_400_000).toISOString(),
   }))
