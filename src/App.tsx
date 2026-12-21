@@ -178,6 +178,9 @@ export default function App() {
             vectors={vectors}
             choices={choices}
             busy={!!busy}
+            settings={settings}
+            onConnect={connect}
+            onDisconnect={disconnect}
             onScreen={setScreen}
             onSync={() => runSync(settings!)}
             onArchive={archive}

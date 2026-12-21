@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import type { Screen } from './App'
 import { useLook } from './appearance'
-import { Appearance } from './LookPanel'
 import { Card } from './Card'
 import { learn, place } from './match'
-import { DB_NAME } from './settings'
+import { DB_NAME, type Settings } from './settings'
 import { sortBy, SORTS, type Sort } from './sort'
-import { LOCATION_LABEL, type Choice, type Doc, type Topic } from './types'
+import { TopBar } from './TopBar'
+import type { Choice, Doc, Topic } from './types'
 
 interface Props {
   docs: Doc[]
@@ -14,6 +14,9 @@ interface Props {
   vectors: Map<string, number[]>
   choices: Map<string, Choice>
   busy: boolean
+  settings: Settings | null
+  onConnect: (s: Settings) => void
+  onDisconnect: () => void
   onScreen: (s: Screen) => void
   onSync: () => void
   onArchive: (d: Doc) => void
@@ -23,7 +26,7 @@ interface Props {
 
 const PAGE = 50
 
-export function Board({ docs, topics, vectors, choices, busy, onScreen, onSync, onArchive, onMove, onRemoveTopic }: Props) {
+export function Board({ docs, topics, vectors, choices, busy, settings, onConnect, onDisconnect, onScreen, onSync, onArchive, onMove, onRemoveTopic }: Props) {
   const [where, setWhere] = useState('')
   const [days, setDays] = useState(0)
   const [limits, setLimits] = useState<Record<string, number>>({})
@@ -46,27 +49,21 @@ export function Board({ docs, topics, vectors, choices, busy, onScreen, onSync, 
 
   return (
     <>
-      <header>
-        <div>
-          <h1>Readwise Board</h1>
-          <div className="mute">{shown.length} documents</div>
-        </div>
-        <div className="tools">
-          <select value={where} onChange={(e) => setWhere(e.target.value)} aria-label="Location">
-            <option value="">All locations</option>
-            {Object.entries(LOCATION_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Saved">
-            <option value={0}>Any time</option>
-            <option value={7}>Past week</option>
-            <option value={30}>Past month</option>
-          </select>
-          <button onClick={onSync} disabled={busy}>Sync now</button>
-          <button className="primary" onClick={() => onScreen('topic')} disabled={busy}>+ New topic</button>
-          <button onClick={() => onScreen('connect')}>Settings</button>
-          <Appearance look={look} onChange={setLook} />
-        </div>
-      </header>
+      <TopBar
+        count={shown.length}
+        where={where}
+        onWhere={setWhere}
+        days={days}
+        onDays={setDays}
+        look={look}
+        onLook={setLook}
+        settings={settings}
+        busy={busy}
+        onSync={onSync}
+        onTopic={() => onScreen('topic')}
+        onConnect={onConnect}
+        onDisconnect={onDisconnect}
+      />
       <div className="board" data-size={look.size}>
         {columns.map((col) => {
           const sort = sorts[col.id] ?? 'saved'
