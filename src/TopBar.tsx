@@ -3,10 +3,13 @@ import { SIZES, THEMES, type Look } from './appearance'
 import { Connect } from './Connect'
 import type { Settings } from './settings'
 import { LOCATION_LABEL } from './types'
+import { VIEWS, type View } from './views/model'
 
 const TIMES = { 0: 'Any time', 7: 'Past week', 30: 'Past month' } as const
 
 interface Props {
+  view: View
+  onView: (view: View) => void
   count: number
   where: string
   onWhere: (where: string) => void
@@ -52,7 +55,7 @@ function Panel({ id, label, children, onClose }: { id: string; label: string; ch
   return <div id={id} className="pop" popover="auto" role="dialog" aria-label={label} onBeforeToggle={toggle}>{children}</div>
 }
 
-export function TopBar({ count, where, onWhere, days, onDays, look, onLook, settings, busy, onSync, onTopic, onConnect, onDisconnect }: Props) {
+export function TopBar({ view, onView, count, where, onWhere, days, onDays, look, onLook, settings, busy, onSync, onTopic, onConnect, onDisconnect }: Props) {
   // A new key throws away unsaved edits when the settings panel closes.
   const [edit, setEdit] = useState(0)
   const chosen = [where && LOCATION_LABEL[where as keyof typeof LOCATION_LABEL], days && TIMES[days as keyof typeof TIMES]].filter(Boolean).join(' · ')
@@ -64,6 +67,10 @@ export function TopBar({ count, where, onWhere, days, onDays, look, onLook, sett
         <div className="mute">{count.toLocaleString('en')} documents</div>
       </div>
       <nav className="actions" aria-label="Board">
+        <button type="button" popoverTarget="view" aria-label={`View: ${VIEWS[view]}`}>
+          <Icon><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="11" rx="1" /><rect x="17" y="4" width="4" height="14" rx="1" /></Icon>
+          <span>{VIEWS[view]}</span>
+        </button>
         <button type="button" popoverTarget="filter" aria-label={chosen ? `Filter: ${chosen}` : 'Filter'} data-active={chosen ? '' : undefined}>
           <Icon><path d="M4 6h16M7 12h10M10 18h4" /></Icon>
           <span>{chosen || 'Filter'}</span>
@@ -85,6 +92,17 @@ export function TopBar({ count, where, onWhere, days, onDays, look, onLook, sett
         </button>
       </nav>
 
+      <Panel id="view" label="View">
+        <Chips
+          title="View"
+          options={VIEWS}
+          value={view}
+          onPick={(v) => {
+            onView(v as View)
+            document.getElementById('view')?.hidePopover()
+          }}
+        />
+      </Panel>
       <Panel id="filter" label="Filter">
         <Chips title="Location" options={{ '': 'All locations', ...LOCATION_LABEL }} value={where} onPick={onWhere} />
         <Chips title="Saved" options={TIMES} value={String(days)} onPick={(v) => onDays(Number(v))} />
