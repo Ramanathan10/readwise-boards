@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Board } from './Board'
 import { Connect } from './Connect'
@@ -140,6 +141,7 @@ export default function App() {
 
   return (
     <>
+      <Analytics />
       {DEMO && <div className="banner">Demo with made-up articles. Nothing is sent to Readwise.</div>}
       {error && (
         <div className="banner error" role="alert">

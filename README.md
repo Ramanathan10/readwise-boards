@@ -22,6 +22,7 @@ To self-host, run `npm run build` and serve the `dist` folder. Use HTTPS or `loc
 | To | What | When |
 |---|---|---|
 | Readwise | Your token; archive actions | Sync, archive |
+| Vercel | Page views: address, referrer, browser, device and country. No token or article text. | Every visit, when hosted on Vercel |
 | Hugging Face | A download request for the matching model (EmbeddingGemma 2, about 200 MB). No article text. | First use |
 | Anthropic | Titles and summaries, with your API key | Only if you add a key and press a Claude button |
 
