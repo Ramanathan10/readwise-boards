@@ -1,0 +1,53 @@
+import { useState } from 'react'
+
+export const THEMES = { white: 'White', ink: 'OLED', sepia: 'Sepia', sage: 'Sage', mist: 'Mist' } as const
+export const SIZES = { compressed: 'Compressed', balanced: 'Balanced', expanded: 'Expanded' } as const
+
+export interface Look {
+  theme: keyof typeof THEMES
+  size: keyof typeof SIZES
+}
+
+// index.html reads this key before the first paint, so keep the two in step.
+const KEY = 'readwise-boards-look'
+const DEFAULT: Look = { theme: 'white', size: 'balanced' }
+
+export function parseLook(raw: string | null): Look {
+  try {
+    const saved = JSON.parse(raw ?? '{}') as Partial<Look>
+    return {
+      theme: saved.theme && Object.hasOwn(THEMES, saved.theme) ? saved.theme : DEFAULT.theme,
+      size: saved.size && Object.hasOwn(SIZES, saved.size) ? saved.size : DEFAULT.size,
+    }
+  } catch {
+    return DEFAULT
+  }
+}
+
+export const loadLook = () => parseLook(localStorage.getItem(KEY))
+
+export function saveLook(look: Look) {
+  localStorage.setItem(KEY, JSON.stringify(look))
+  document.documentElement.dataset.theme = look.theme
+  // The phone's status bar takes the page colour.
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())
+}
+
+/** "today", "4 days ago", "2 months ago". */
+export function ago(iso: string, now: number) {
+  const days = Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000))
+  const f = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  if (days < 7) return f.format(-days, 'day')
+  if (days < 30) return f.format(-Math.floor(days / 7), 'week')
+  if (days < 365) return f.format(-Math.floor(days / 30), 'month')
+  return f.format(-Math.floor(days / 365), 'year')
+}
+
+export function useLook() {
+  const [look, setLook] = useState(loadLook)
+  const change = (next: Look) => {
+    saveLook(next)
+    setLook(next)
+  }
+  return [look, change] as const
+}

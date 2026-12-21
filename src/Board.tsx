@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Screen } from './App'
+import { useLook } from './appearance'
+import { Appearance } from './LookPanel'
+import { Card } from './Card'
 import { learn, place } from './match'
 import { DB_NAME } from './settings'
 import { sortBy, SORTS, type Sort } from './sort'
@@ -25,6 +28,7 @@ export function Board({ docs, topics, vectors, choices, busy, onScreen, onSync, 
   const [days, setDays] = useState(0)
   const [limits, setLimits] = useState<Record<string, number>>({})
   const [now] = useState(Date.now)
+  const [look, setLook] = useLook()
   const [sorts, setSorts] = useState<Record<string, Sort>>(() => JSON.parse(localStorage.getItem(`${DB_NAME}:sorts`) ?? '{}'))
   const sortColumn = (id: string, sort: Sort) => {
     const next = { ...sorts, [id]: sort }
@@ -60,9 +64,10 @@ export function Board({ docs, topics, vectors, choices, busy, onScreen, onSync, 
           <button onClick={onSync} disabled={busy}>Sync now</button>
           <button className="primary" onClick={() => onScreen('topic')} disabled={busy}>+ New topic</button>
           <button onClick={() => onScreen('connect')}>Settings</button>
+          <Appearance look={look} onChange={setLook} />
         </div>
       </header>
-      <div className="board">
+      <div className="board" data-size={look.size}>
         {columns.map((col) => {
           const sort = sorts[col.id] ?? 'saved'
           const cards = sortBy(placed.filter((p) => p.primary === col.id), (p) => p.doc, sort)
@@ -91,35 +96,17 @@ export function Board({ docs, topics, vectors, choices, busy, onScreen, onSync, 
                 {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
               {cards.slice(0, limit).map(({ doc, also }) => (
-                <article
+                <Card
                   key={doc.id}
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('application/x-doc', doc.id)}
-                  onClick={(e) => {
-                    // The title link and the controls handle themselves, and selecting text is not a click.
-                    if ((e.target as Element).closest('a, button, select') || getSelection()?.toString()) return
-                    if (doc.url.startsWith('https://')) window.open(doc.url, '_blank', 'noopener,noreferrer')
-                  }}
-                >
-                  <div className="mute">
-                    {[doc.site_name, LOCATION_LABEL[doc.location as keyof typeof LOCATION_LABEL], doc.reading_time, typeof doc.published_date === 'string' && doc.published_date.slice(0, 10)].filter(Boolean).join(' · ')}
-                  </div>
-                  <h3>
-                    {doc.url.startsWith('https://') ? (
-                      <a href={doc.url} target="_blank" rel="noreferrer">{doc.title ?? 'Untitled'}</a>
-                    ) : (
-                      (doc.title ?? 'Untitled')
-                    )}
-                  </h3>
-                  <p>{doc.summary}</p>
-                  {also.map((id) => <span className="chip" key={id}>{nameOf(id)}</span>)}
-                  <div className="acts">
-                    {doc.location !== 'archive' && <button onClick={() => onArchive(doc)}>Archive</button>}
-                    <select value={col.id} onChange={(e) => onMove(doc.id, col.id, e.target.value)} aria-label={`Move ${doc.title}`}>
-                      {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </div>
-                </article>
+                  doc={doc}
+                  size={look.size}
+                  now={now}
+                  column={col.id}
+                  columns={columns}
+                  also={also.map(nameOf).filter((n) => n !== undefined)}
+                  onArchive={onArchive}
+                  onMove={(to) => onMove(doc.id, col.id, to)}
+                />
               ))}
               {cards.length > limit && (
                 <button onClick={() => setLimits({ ...limits, [col.id]: limit + PAGE })}>Show more</button>
