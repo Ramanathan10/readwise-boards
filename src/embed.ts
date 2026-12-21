@@ -1,3 +1,4 @@
+import { tryGpu } from './device'
 import type { Embed } from './types'
 
 let worker: Worker | undefined
@@ -21,6 +22,6 @@ export const embed: Embed = (texts) => {
   }
   return new Promise((resolve, reject) => {
     waiting.set(++next, { resolve, reject })
-    worker!.postMessage({ id: next, texts })
+    worker!.postMessage({ id: next, texts, gpu: tryGpu })
   })
 }
