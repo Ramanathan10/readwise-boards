@@ -12,3 +12,6 @@ dist
 .claude/
 
 .vercel
+
+# Local design reference, not ours to publish
+taste/
