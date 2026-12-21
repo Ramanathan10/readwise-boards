@@ -3,6 +3,7 @@ import type { Location, ReaderDoc } from './types'
 
 /** Made-up library used by ?demo. Nothing here touches Readwise. */
 const rows: [Location, string, string, string, string[]][] = [
+  ['later', 'X (formerly Twitter)', 'Four breadth reads to check before Monday, all in one…', 'Four breadth reads to check before Monday, all in one screen.', []],
   ['later', 'Sample Blog', 'Planning work for coding agents', 'How to split a programming task so an AI agent can finish it.', ['AI']],
   ['new', 'Sample Newsletter', 'What an AI agent should remember', 'Short notes beat long transcripts for language model memory.', ['AI']],
   ['archive', 'Sample Blog', 'End-to-end tests that stay green', 'Cutting flaky browser tests in a small software team.', []],

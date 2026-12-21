@@ -43,6 +43,18 @@ export function ago(iso: string, now: number) {
   return f.format(-Math.floor(days / 365), 'year')
 }
 
+/** "X (formerly Twitter)" reads as "X" where space is tight. */
+export const shortSite = (site: string | null) => (site ?? '').replace(/\s*\([^)]*\)\s*$/, '')
+
+const plain = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.…]+$/, '').trim()
+
+/** How many characters a summary adds to a title it starts with; null when it does not start with it. */
+export function extraText(title: string | null, summary: string | null) {
+  const t = plain(title ?? '')
+  const s = plain(summary ?? '')
+  return t && s.startsWith(t) ? s.length - t.length : null
+}
+
 export function useLook() {
   const [look, setLook] = useState(loadLook)
   const change = (next: Look) => {

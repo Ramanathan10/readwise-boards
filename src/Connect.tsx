@@ -8,22 +8,24 @@ interface Props {
   onConnect: (s: Settings) => void
   onBack?: () => void
   onDisconnect: () => void
+  /** Shown inside the board's settings panel rather than as the first-run screen. */
+  inPanel?: boolean
 }
 
-export function Connect({ settings, busy, onConnect, onBack, onDisconnect }: Props) {
+export function Connect({ settings, busy, onConnect, onBack, onDisconnect, inPanel }: Props) {
   const [token, setToken] = useState(settings?.token ?? '')
   const [llmKey, setLlmKey] = useState(settings?.llmKey ?? '')
   const [locations, setLocations] = useState<Location[]>(settings?.locations ?? ['new', 'later', 'shortlist', 'archive'])
 
   return (
     <form
-      className="panel"
+      className={inPanel ? 'settings' : 'panel'}
       onSubmit={(e) => {
         e.preventDefault()
         onConnect({ token: token.trim(), llmKey: llmKey.trim(), locations })
       }}
     >
-      <h1>Connect Readwise</h1>
+      {!inPanel && <h1>Connect Readwise</h1>}
       <p className="mute">Your token and articles are stored only in this browser.</p>
       <label className="field">
         Access token
