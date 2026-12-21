@@ -12,7 +12,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout cannot clone a SHA-256 repository (actions/checkout#1843), so fetch with git.
+      # The repository is public, so no token is needed.
+      - name: Check out
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v5
         with:
           node-version: 22
