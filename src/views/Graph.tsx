@@ -81,7 +81,7 @@ export function Graph(view: ViewProps) {
         </svg>
       </div>
       {chosen >= 0 ? (
-        <div className="board stack" data-size="balanced" ref={card}><Item p={items[chosen]} size="balanced" {...view} /></div>
+        <div className="board stack" data-size={view.size} ref={card}><Item p={items[chosen]} {...view} /></div>
       ) : (
         <p className="mute">Select a dot to see the document. Lines join similar documents, and each document to its topic.</p>
       )}

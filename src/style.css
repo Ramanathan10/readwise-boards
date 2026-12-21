@@ -65,7 +65,7 @@ article p { color:var(--body); display:-webkit-box; -webkit-line-clamp:2; -webki
 .cap, .settings legend { margin-bottom:8px; }
 .chips, .settings fieldset { display:flex; flex-wrap:wrap; gap:4px; }
 .chips button, .settings fieldset label { display:inline-flex; align-items:center; min-height:44px; padding:4px 14px; border:0; border-radius:40px; background:transparent; color:var(--mute); box-shadow:inset 0 0 0 1px var(--hair); font-size:14px; font-weight:600; cursor:pointer; }
-.chips button:hover:not([aria-pressed=true]) { background:var(--col); color:var(--ink); }
+.chips button:hover:not([aria-pressed=true], :disabled) { background:var(--col); color:var(--ink); }
 .chips button[aria-pressed=true], .settings fieldset label:has(:checked) { background:var(--ink); color:var(--bg); box-shadow:none; }
 .settings { display:grid; gap:16px; }
 .settings fieldset input { position:absolute; opacity:0; width:1px; height:1px; }

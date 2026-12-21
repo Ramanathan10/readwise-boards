@@ -17,7 +17,7 @@ export function Timeline(view: ViewProps) {
         return items.length > 0 && (
           <section key={name} aria-label={name}>
             <h2 className="cap">{name} · {items.length}</h2>
-            <div className="board stack" data-size="compressed">{items.slice(0, limit).map((p) => <Item key={p.doc.id} p={p} {...view} />)}</div>
+            <div className="board stack" data-size={view.size}>{items.slice(0, limit).map((p) => <Item key={p.doc.id} p={p} {...view} />)}</div>
             {items.length > limit && <button type="button" onClick={() => setLimits({ ...limits, [name]: limit + PAGE })}>Show more</button>}
           </section>
         )

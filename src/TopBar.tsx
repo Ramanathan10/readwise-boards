@@ -5,6 +5,9 @@ import type { Settings } from './settings'
 import { LOCATION_LABEL } from './types'
 import { VIEWS, type View } from './views/model'
 
+/** Views whose cards follow the card size. Triage is always expanded and List has no cards. */
+const SIZED: View[] = ['board', 'queue', 'timeline', 'sources', 'map']
+
 const TIMES = { 0: 'Any time', 7: 'Past week', 30: 'Past month' } as const
 
 interface Props {
@@ -29,13 +32,13 @@ const Icon = ({ children }: { children: ReactNode }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 )
 
-function Chips({ title, options, value, onPick, swatch }: { title: string; options: Record<string, string>; value: string; onPick: (v: string) => void; swatch?: boolean }) {
+function Chips({ title, options, value, onPick, swatch, disabled }: { title: string; options: Record<string, string>; value: string; onPick: (v: string) => void; swatch?: boolean; disabled?: boolean }) {
   return (
     <div role="group" aria-label={title}>
       <div className="cap">{title}</div>
       <div className="chips">
         {Object.entries(options).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)}>
+          <button key={id} type="button" aria-pressed={value === id} disabled={disabled} onClick={() => onPick(id)}>
             {swatch && <span className="dot" data-swatch={id} />}
             {label}
           </button>
@@ -109,7 +112,8 @@ export function TopBar({ view, onView, count, where, onWhere, days, onDays, look
       </Panel>
       <Panel id="appearance" label="Appearance">
         <Chips title="Theme" options={THEMES} value={look.theme} onPick={(v) => onLook({ ...look, theme: v as Look['theme'] })} swatch />
-        <Chips title="Card size" options={SIZES} value={look.size} onPick={(v) => onLook({ ...look, size: v as Look['size'] })} />
+        <Chips title="Card size" options={SIZES} value={look.size} onPick={(v) => onLook({ ...look, size: v as Look['size'] })} disabled={!SIZED.includes(view)} />
+        {!SIZED.includes(view) && <p className="mute">Card size applies to Board, Queue, Timeline, Sources and Map.</p>}
       </Panel>
       <Panel id="settings" label="Settings" onClose={() => setEdit((n) => n + 1)}>
         <Connect
