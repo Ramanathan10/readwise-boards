@@ -1,10 +1,35 @@
-# Readwise Boards
+# Readwise Board
 
-A Kanban board of your Readwise Reader library, grouped into topics. Add a topic and it pulls in matching documents you already saved.
+Your Readwise Reader library as a board, grouped by topic. Add a topic and it pulls in matching documents you already saved.
 
-It is a static web app. Your token, documents and topics stay in your browser; there is no server of ours.
+It is a static web app. The matching model runs on your device. Your token, documents and topics stay in your browser, and there is no server of ours.
 
-## Run
+**[Try the demo](https://readwise-boards.vercel.app/?demo)** with made-up articles and no token.
+
+![The board with topic columns](docs/board.png)
+
+## What it does
+
+- **Topics:** name a topic and a model in your browser finds the documents that belong to it. Move a card out and the topic learns from it.
+- **Seven views:** Board, List, Queue (what fits in the time you have), Triage (one at a time), Timeline, Sources and Map.
+- **Map:** a graph that links documents to their topic and to similar documents.
+- **Archive:** archive from the app and it is archived in Readwise too.
+- **Appearance:** White, OLED, Sepia, Sage and Mist themes, and three card sizes.
+- **Phone:** the controls move to a bar at the bottom of the screen.
+
+![The map view](docs/map.png)
+
+## Use it
+
+Open [readwise-boards.vercel.app](https://readwise-boards.vercel.app) and paste your [Readwise access token](https://readwise.io/access_token).
+
+Also good to know:
+
+- The first use downloads the matching model (about 200 MB).
+- Reading a large library takes a while the first time, especially without a GPU or on a phone.
+- The Map draws up to 300 documents (150 on a phone). Use the filter to see others.
+
+## Run it yourself
 
 Needs Node 22.12 or later.
 
@@ -13,9 +38,7 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Add `?demo` to the address to try it with made-up articles and no token.
-
-To self-host, run `npm run build` and serve the `dist` folder. Use HTTPS or `localhost`, so the browser can cache the model and use the GPU. Without a GPU the first read of a large library takes much longer. One runtime file is about 26 MB, over the per-file limit of some static hosts.
+To self-host, run `npm run build` and serve the `dist` folder. Use HTTPS or `localhost`, so the browser can cache the model and use the GPU. One runtime file is about 26 MB, over the per-file limit of some static hosts.
 
 ## What leaves your browser
 
