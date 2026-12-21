@@ -29,7 +29,7 @@ export function Sources({ archiveSynced, ...view }: ViewProps & { archiveSynced:
             {open === s.name ? 'Hide' : 'Show all'}
           </button>
           {open === s.name && (
-            <div className="board stack" data-size="compressed">
+            <div className="board stack" data-size={view.size}>
               {s.items.slice(0, limit).map((p) => <Item key={p.doc.id} p={p} {...view} />)}
               {s.items.length > limit && <button type="button" onClick={() => setLimit(limit + PAGE)}>Show more</button>}
             </div>

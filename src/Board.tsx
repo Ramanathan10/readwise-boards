@@ -47,7 +47,7 @@ export function Board({ docs, topics, vectors, choices, busy, settings, onConnec
   const learned = useMemo(() => learn(docs, choices), [docs, choices])
   const placed = shown.map((doc) => ({ doc, ...place(doc, topics, vectors, choices.get(doc.id), learned) }))
   const columns = [...topics.map((t) => ({ id: t.id, name: t.name })), { id: '', name: 'Unfiled' }]
-  const shared = { placed, topics, columns, now, onArchive, onMove }
+  const shared = { placed, topics, columns, now, size: look.size, onArchive, onMove }
 
   return (
     <>
@@ -69,7 +69,7 @@ export function Board({ docs, topics, vectors, choices, busy, settings, onConnec
         onDisconnect={onDisconnect}
       />
       <main>
-        {view === 'board' && <Kanban {...shared} size={look.size} onRemoveTopic={onRemoveTopic} />}
+        {view === 'board' && <Kanban {...shared} onRemoveTopic={onRemoveTopic} />}
         {view === 'list' && <ListView {...shared} />}
         {view === 'queue' && <Queue {...shared} />}
         {view === 'triage' && <Triage {...shared} />}

@@ -8,11 +8,12 @@ export interface ViewProps {
   topics: Topic[]
   columns: { id: string; name: string }[]
   now: number
+  size: Look['size']
   onArchive: (d: Doc) => void
   onMove: (docId: string, from: string, to: string) => void
 }
 
-export function Item({ p, size = 'compressed', columns, now, onArchive, onMove }: { p: Placed; size?: Look['size'] } & Omit<ViewProps, 'placed' | 'topics'>) {
+export function Item({ p, size, columns, now, onArchive, onMove }: { p: Placed } & Omit<ViewProps, 'placed' | 'topics'>) {
   const names = p.also.map((id) => columns.find((c) => c.id === id)?.name).filter((n) => n !== undefined)
   return <Card doc={p.doc} size={size} now={now} column={p.primary} columns={columns} also={names} onArchive={onArchive} onMove={(to) => onMove(p.doc.id, p.primary, to)} />
 }

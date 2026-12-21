@@ -20,7 +20,7 @@ export function Queue(view: ViewProps) {
       {picked.length ? (
         <>
           <p className="mute">{picked.length} {picked.length === 1 ? 'read' : 'reads'}, {total} minutes. Newest first, one per topic.</p>
-          <div className="board stack" data-size="compressed">{picked.map((p) => <Item key={p.doc.id} p={p} {...view} />)}</div>
+          <div className="board stack" data-size={view.size}>{picked.map((p) => <Item key={p.doc.id} p={p} {...view} />)}</div>
         </>
       ) : (
         <Empty>Nothing that short. Try more time.</Empty>
