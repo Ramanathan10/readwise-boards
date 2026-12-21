@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { layout, nearest } from './model'
 import { Empty, Item, type ViewProps } from './shared'
 
-const MOST = 300
+// Cost grows with the square of this, and a phone is several times slower.
+const MOST = matchMedia('(max-width:760px)').matches ? 150 : 300
 const W = 1000
 const H = 700
 
@@ -12,10 +13,14 @@ const colour = (index: number) => (index >= 0 && index < 8 ? `var(--s${index + 1
 export function Graph(view: ViewProps) {
   const { placed, topics } = view
   const [picked, setPicked] = useState('')
+  const card = useRef<HTMLDivElement>(null)
   const items = placed.slice(0, MOST)
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: 'nearest' })
+  }, [picked])
 
   // Positions depend only on which documents there are and where each is filed.
-  const key = JSON.stringify([items.map((p) => [p.doc.id, p.primary]), topics.map((t) => t.id)])
+  const key = JSON.stringify([items.map((p) => [p.doc.id, p.primary, !!p.doc.vector]), topics.map((t) => t.id)])
   const graph = useMemo(() => {
     const hubs = topics.filter((t) => items.some((p) => p.primary === t.id))
     const filed = items.flatMap((p, i): [number, number][] => {
@@ -76,7 +81,7 @@ export function Graph(view: ViewProps) {
         </svg>
       </div>
       {chosen >= 0 ? (
-        <div className="board stack" data-size="balanced" key={picked} ref={(el) => el?.scrollIntoView({ block: 'nearest' })}><Item p={items[chosen]} size="balanced" {...view} /></div>
+        <div className="board stack" data-size="balanced" ref={card}><Item p={items[chosen]} size="balanced" {...view} /></div>
       ) : (
         <p className="mute">Select a dot to see the document. Lines join similar documents, and each document to its topic.</p>
       )}

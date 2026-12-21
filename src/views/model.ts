@@ -22,9 +22,11 @@ export function minutes(d: Doc): number | null {
   return d.word_count ? Math.max(1, Math.round(d.word_count / 240)) : null
 }
 
-/** What fits in the time: one per topic first, then whatever else fits, keeping the order given. */
+/** What fits in the time: one per topic first, then whatever else fits, newest first. */
 export function pickQueue(items: Placed[], budget: number): Placed[] {
-  const open = items.filter((p) => p.doc.location !== 'archive' && minutes(p.doc) !== null)
+  const open = items
+    .filter((p) => p.doc.location !== 'archive' && minutes(p.doc) !== null)
+    .sort((a, b) => b.doc.saved_at.localeCompare(a.doc.saved_at))
   const picked = new Set<Placed>()
   const topics = new Set<string>()
   let left = budget
