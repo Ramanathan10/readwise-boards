@@ -48,7 +48,7 @@ export function Board({ docs, topics, vectors, choices, busy, onScreen, onSync, 
     <>
       <header>
         <div>
-          <h1>Readwise Boards</h1>
+          <h1>Readwise Board</h1>
           <div className="mute">{shown.length} documents</div>
         </div>
         <div className="tools">
