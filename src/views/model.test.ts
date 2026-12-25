@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Doc } from '../types'
-import { age, layout, minutes, nearest, parseView, pickQueue, sources, type Placed } from './model'
+import { age, layout, minutes, nearest, parseView, pickQueue, sources, type Placed, safeLink } from './model'
 
 const doc = (id: string, more: Partial<Doc> = {}): Doc => ({
   id, url: '', title: id, summary: null, site_name: 'A', category: 'article', location: 'later', tags: null,
@@ -49,4 +49,13 @@ it('lays a graph out the same way every time, inside the frame', () => {
   expect(layout(6, [[0, 1], [2, 3]])).toEqual(a)
   expect(a.flat().every((v) => v >= 0 && v <= 1)).toBe(true)
   expect(layout(1, [])).toEqual([[0.5, 0.5]])
+})
+
+it('links to the place in Reader where the document is', () => {
+  const link = (location: string, url = 'https://read.readwise.io/read/abc') => safeLink({ url, location } as Parameters<typeof safeLink>[0])
+  expect(link('new')).toBe('https://read.readwise.io/new/read/abc')
+  expect(link('later')).toBe('https://read.readwise.io/later/read/abc')
+  expect(link('archive')).toBe('https://read.readwise.io/archive/read/abc')
+  expect(link('later', 'https://example.com/read/abc')).toBe('https://example.com/read/abc')
+  expect(link('later', 'javascript:alert(1)')).toBe('')
 })
