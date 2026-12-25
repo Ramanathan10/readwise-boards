@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ago, shortSite } from '../appearance'
+import { SiteIcon } from '../SiteIcon'
 import { minutes, safeLink, type Placed } from './model'
 import { Empty, type ViewProps } from './shared'
 
@@ -43,7 +44,7 @@ export function ListView({ placed, columns, now, onArchive, onMove }: ViewProps)
           {rows.slice(0, limit).map(({ doc, primary }) => (
             <tr key={doc.id}>
               <td className="title">{safeLink(doc) ? <a href={safeLink(doc)} target="_blank" rel="noreferrer">{doc.title ?? 'Untitled'}</a> : doc.title ?? 'Untitled'}</td>
-              <td className="source mute">{shortSite(doc.site_name)}</td>
+              <td className="source mute"><SiteIcon source={doc.source_url} />{shortSite(doc.site_name)}</td>
               <td className="topic">
                 <select value={primary} onChange={(e) => onMove(doc.id, primary, e.target.value)} aria-label={`Move ${doc.title}`}>
                   {columns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

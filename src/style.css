@@ -92,6 +92,8 @@ button.quiet:hover:not(:disabled), select.quiet:hover, .icon:hover:not(:disabled
 .line { display:flex; gap:10px; align-items:center; }
 .line > div { flex:1; min-width:0; padding:4px 0; }
 .tile { flex:none; width:32px; height:32px; border-radius:8px; background:var(--soft); color:var(--ink); display:grid; place-items:center; font-size:14px; font-weight:700; }
+.favicon { width:16px; height:16px; border-radius:4px; background:#fff; object-fit:contain; vertical-align:-3px; margin-right:6px; }
+.tile .favicon { width:20px; height:20px; margin:0; }
 .board[data-size=compressed] h3 { font-size:14px; line-height:1.35; margin:0; }
 .board[data-size=compressed] .mute { font-size:12px; }
 .more { font-size:20px; }

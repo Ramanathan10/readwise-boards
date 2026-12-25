@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ago, extraText, shortSite, type Look } from './appearance'
+import { SiteIcon } from './SiteIcon'
 import { LOCATION_LABEL, type Doc } from './types'
 
 interface Props {
@@ -46,7 +47,7 @@ export function Card({ doc, size, now, column, columns, also, onArchive, onMove 
       {size === 'compressed' && (
         <>
           <div className="line">
-            <span className="tile" aria-hidden="true">{site.charAt(0).toUpperCase() || '?'}</span>
+            <span className="tile" aria-hidden="true"><SiteIcon source={doc.source_url} fallback={site.charAt(0).toUpperCase() || '?'} /></span>
             <div>
               {heading}
               <div className="mute">{[site, doc.reading_time].filter(Boolean).join(' · ')}</div>
@@ -63,7 +64,7 @@ export function Card({ doc, size, now, column, columns, also, onArchive, onMove 
       )}
       {size === 'balanced' && (
         <>
-          <div className="mute">{[doc.site_name, where, doc.reading_time].filter(Boolean).join(' · ')}</div>
+          <div className="mute"><SiteIcon source={doc.source_url} />{[doc.site_name, where, doc.reading_time].filter(Boolean).join(' · ')}</div>
           {heading}
           {summary && <p>{summary}</p>}
           {chips}
@@ -80,7 +81,7 @@ export function Card({ doc, size, now, column, columns, also, onArchive, onMove 
       {size === 'expanded' && (
         <>
           {heading}
-          <div className="mute">{[doc.site_name, where].filter(Boolean).join(' · ')}</div>
+          <div className="mute"><SiteIcon source={doc.source_url} />{[doc.site_name, where].filter(Boolean).join(' · ')}</div>
           <dl>
             {[
               ['Read', doc.reading_time],
