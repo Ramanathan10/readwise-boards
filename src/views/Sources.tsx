@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SiteIcon } from '../SiteIcon'
 import { sources } from './model'
 import { Empty, Item, type ViewProps } from './shared'
 
@@ -15,7 +16,7 @@ export function Sources({ archiveSynced, ...view }: ViewProps & { archiveSynced:
       {all.map((s) => (
         <section className="source-card" key={s.name} data-open={open === s.name ? '' : undefined}>
           <div className="line">
-            <span className="tile" aria-hidden="true">{s.name.charAt(0).toUpperCase()}</span>
+            <span className="tile" aria-hidden="true"><SiteIcon source={s.items[0].doc.source_url} fallback={s.name.charAt(0).toUpperCase()} /></span>
             <div>
               <h2>{s.name}</h2>
               <div className="mute">{s.items.length} saved</div>

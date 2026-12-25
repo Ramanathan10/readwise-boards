@@ -6,6 +6,8 @@ export const LOCATION_LABEL: Record<Location, string> = { new: 'Inbox', later: '
 export interface ReaderDoc {
   id: string
   url: string
+  /** The page it was saved from. url points at Reader. */
+  source_url?: string | null
   title: string | null
   summary: string | null
   site_name: string | null

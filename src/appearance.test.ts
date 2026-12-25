@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ago, extraText, parseLook, shortSite } from './appearance'
+import { domain, ago, extraText, parseLook, shortSite } from './appearance'
 
 it('falls back to the defaults for missing or bad saved values', () => {
   const fallback = { theme: 'white', size: 'balanced' }
@@ -25,4 +25,11 @@ it('spots a summary that repeats the title', () => {
 it('shortens a site name', () => {
   expect(shortSite('X (formerly Twitter)')).toBe('X')
   expect(shortSite(null)).toBe('')
+})
+
+it('takes only the domain from a source address', () => {
+  expect(domain('https://www.youtube.com/watch?v=abc')).toBe('youtube.com')
+  expect(domain('https://name.substack.com/p/post?access_token=secret')).toBe('name.substack.com')
+  expect(domain('mailto:reader-forwarded-email/abc')).toBe('')
+  expect(domain(null)).toBe('')
 })

@@ -46,6 +46,16 @@ export function ago(iso: string, now: number) {
 /** "X (formerly Twitter)" reads as "X" where space is tight. */
 export const shortSite = (site: string | null) => (site ?? '').replace(/\s*\([^)]*\)\s*$/, '')
 
+/** The domain a document came from, or '' for an email, upload or anything else with no web address. */
+export function domain(source: string | null | undefined) {
+  try {
+    const { protocol, hostname } = new URL(source ?? '')
+    return /^https?:$/.test(protocol) ? hostname.replace(/^www\./, '') : ''
+  } catch {
+    return ''
+  }
+}
+
 const plain = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').replace(/[\s.…]+$/, '').trim()
 
 /** How many characters a summary adds to a title it starts with; null when it does not start with it. */
