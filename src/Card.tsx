@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ago, extraText, shortSite, type Look } from './appearance'
 import { SiteIcon } from './SiteIcon'
+import { safeLink } from './views/model'
 import { LOCATION_LABEL, type Doc } from './types'
 
 interface Props {
@@ -16,7 +17,7 @@ interface Props {
 
 export function Card({ doc, size, now, column, columns, also, onArchive, onMove }: Props) {
   const [open, setOpen] = useState(false)
-  const link = doc.url.startsWith('https://') ? doc.url : ''
+  const link = safeLink(doc)
   const title = doc.title ?? 'Untitled'
   const where = LOCATION_LABEL[doc.location as keyof typeof LOCATION_LABEL]
   const tags = Object.values(doc.tags ?? {}).map((t) => t.name)

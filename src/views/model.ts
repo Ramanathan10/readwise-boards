@@ -129,4 +129,11 @@ export function layout(count: number, edges: [number, number][], steps = 250): [
   return at.map((p) => [x(p[0]), y(p[1])])
 }
 
-export const safeLink = (d: Doc) => (d.url.startsWith('https://') ? d.url : '')
+/**
+ * The list endpoint gives /read/<id>, but Reader's website puts the location first, as in /later/read/<id>.
+ * Built when shown, so a document archived here links to its new place without a sync.
+ */
+export function safeLink(d: Doc) {
+  if (!d.url.startsWith('https://')) return ''
+  return d.url.replace(/^https:\/\/read\.readwise\.io\/read\//, `https://read.readwise.io/${d.location}/read/`)
+}
