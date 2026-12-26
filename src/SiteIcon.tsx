@@ -9,7 +9,7 @@ export function SiteIcon({ source, fallback = '' }: { source: string | null | un
   return (
     <img
       className="favicon"
-      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`}
+      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`}
       alt=""
       title={host}
       width="16"
